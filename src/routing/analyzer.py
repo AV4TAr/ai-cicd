@@ -8,7 +8,6 @@ from src.goals.models import AgentTask
 
 from .models import AgentCapability, TaskComplexity, TaskRequirements
 
-
 # Keyword → capability mapping.  Keys are checked against lowercased description.
 _CAPABILITY_KEYWORDS: dict[AgentCapability, list[str]] = {
     AgentCapability.FRONTEND: ["frontend", "ui", "css", "react", "component"],

@@ -1,13 +1,9 @@
 """Integration tests for worktree pipeline and approve-merge flow."""
 
 import uuid
-from datetime import datetime, timezone
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-import pytest
-
-from src.goals.models import AgentTask, GoalStatus, TaskStatus
-from src.intent.schema import IntentDeclaration, RiskLevel
+from src.intent.schema import IntentDeclaration
 from src.pipeline.models import PipelineRun, PipelineStatus
 
 
@@ -81,7 +77,6 @@ class TestOrchestratorWorktreeIntegration:
         )
 
         # Manually create a run with worktree metadata
-        from src.pipeline.models import PipelineConfig
         pipeline_run = PipelineRun(
             intent_id=intent.intent_id,
             agent_id="test-agent",
@@ -247,3 +242,79 @@ class TestRuntimeHelpers:
         from src.cli.runtime import CLIRuntime
         rt = CLIRuntime.from_defaults()
         assert rt._find_project_for_goal(uuid.uuid4()) is None
+
+
+class TestMergeGatesCompletion:
+    """A task or approval only counts as done once its branch has landed."""
+
+    def test_approve_run_stays_blocked_when_merge_fails(self):
+        import pytest
+
+        from src.goals.models import TaskStatus
+
+        rt, run, task = TestApproveRunMerge()._make_runtime_with_blocked_run()
+        rt._merge_worktree_on_approval = lambda _run: False
+
+        with pytest.raises(ValueError, match="could not be merged"):
+            rt.approve_run(str(run.run_id))
+
+        assert rt.orchestrator.get_run(run.run_id).status == PipelineStatus.BLOCKED
+        assert rt._find_task(task.task_id).status != TaskStatus.COMPLETED
+        assert rt.trust_tracker.get_profile("test-agent").total_deployments == 0
+
+    def _submit(self, monkeypatch, merge_result):
+        from src.cli.runtime import CLIRuntime
+        from src.sdk import routes
+        from src.sdk.protocol import WorkSubmission
+
+        rt = CLIRuntime.from_defaults()
+        monkeypatch.setattr(routes, "_runtime", rt)
+        monkeypatch.setattr(routes, "_merge_task_branch", lambda *a, **k: merge_result)
+
+        goal = rt.create_goal(title="Test goal", description="Merge gating")
+        rt.goal_manager.activate(goal.goal_id)
+        task = rt.goal_manager.get_tasks(goal.goal_id)[0]
+        routes.claim_task(task.task_id, agent_id="test-agent")
+        feedback = routes.submit_work(
+            task.task_id,
+            WorkSubmission(
+                task_id=task.task_id,
+                intent_id=uuid.uuid4(),
+                agent_id="test-agent",
+                description="Add a helper",
+                diff="--- a/src/app.py\n+++ b/src/app.py\n@@\n+x = 1\n",
+                files_changed=["src/app.py"],
+            ),
+        )
+        return rt, task, feedback
+
+    def test_submit_completes_task_when_merge_succeeds(self, monkeypatch):
+        from src.goals.models import TaskStatus
+
+        rt, task, feedback = self._submit(monkeypatch, merge_result=True)
+        assert feedback.status == "accepted"
+        assert rt._find_task(task.task_id).status == TaskStatus.COMPLETED
+
+    def test_submit_does_not_complete_task_when_merge_fails(self, monkeypatch):
+        from src.goals.models import TaskStatus
+
+        rt, task, feedback = self._submit(monkeypatch, merge_result=False)
+        assert feedback.status == "rejected"
+        assert "merge" in feedback.message.lower()
+        assert rt._find_task(task.task_id).status == TaskStatus.PENDING
+
+
+class TestRiskScorerSeesValidationSignals:
+    def test_validation_confidence_is_not_pinned_at_one(self):
+        from src.cli.runtime import CLIRuntime
+
+        rt = CLIRuntime.from_defaults()
+        intent = IntentDeclaration(
+            agent_id="test-agent",
+            description="Small change",
+            rationale="Scorer should see the real validation signals",
+            target_files=["src/app.py"],
+        )
+        run = rt.orchestrator.run(intent, "test-agent")
+        factors = {f["name"]: f["score"] for f in run.metadata["risk_assessment"]["factors"]}
+        assert factors["validation_confidence"] < 1.0

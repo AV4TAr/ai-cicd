@@ -6,7 +6,6 @@ import logging
 import re
 import shutil
 import subprocess
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -237,6 +236,8 @@ class WorktreeManager:
         )
         if result.returncode != 0:
             logger.error("Merge failed: %s", result.stderr)
+            # A conflicted merge would block every later merge in this clone.
+            _run_git("merge", "--abort", cwd=repo_dir)
             return False
 
         logger.info("Merged %s into %s", branch_name, default_branch)

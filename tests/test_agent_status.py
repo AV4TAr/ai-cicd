@@ -1,7 +1,7 @@
 """Tests for agent status tracking (Phase 2)."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import pytest
 

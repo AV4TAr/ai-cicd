@@ -13,7 +13,18 @@ from fastapi.staticfiles import StaticFiles
 from src.sdk.routes import mount_sdk_routes
 
 from .dependencies import get_runtime
-from .routes import agents, config, constraints, goals, pipeline, projects, queue, routing, status, ws
+from .routes import (
+    agents,
+    config,
+    constraints,
+    goals,
+    pipeline,
+    projects,
+    queue,
+    routing,
+    status,
+    ws,
+)
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 logger = logging.getLogger(__name__)

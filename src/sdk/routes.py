@@ -416,6 +416,17 @@ def submit_work(task_id: uuid.UUID, submission: WorkSubmission) -> FeedbackMessa
     # Include worktree metadata so the pipeline can run real tests
     intent_metadata = {"task_id": str(task_id), "diff": diff}
     task_obj_for_meta = _find_task(rt, task_id)
+    # Blast radius is scored from the services a change touches; without this
+    # the risk scorer always sees zero services.
+    target_services: list[str] = []
+    if task_obj_for_meta:
+        target_services = list(task_obj_for_meta.target_services)
+        if not target_services:
+            try:
+                goal_for_meta = rt.goal_manager.get(task_obj_for_meta.goal_id)
+                target_services = list(goal_for_meta.target_services)
+            except KeyError:
+                pass
     if task_obj_for_meta:
         if task_obj_for_meta.worktree_path:
             intent_metadata["worktree_path"] = task_obj_for_meta.worktree_path
@@ -430,6 +441,7 @@ def submit_work(task_id: uuid.UUID, submission: WorkSubmission) -> FeedbackMessa
         description=submission.description,
         rationale=f"Submitted work for task {task_id}: {submission.description}",
         target_files=files_changed,
+        target_services=target_services,
         metadata=intent_metadata,
     )
 
@@ -446,6 +458,16 @@ def submit_work(task_id: uuid.UUID, submission: WorkSubmission) -> FeedbackMessa
     agent_feedback = _feedback_formatter.format_for_agent(pipeline_run)
     succeeded = agent_feedback.get("succeeded", False)
 
+    # A task only counts as done once its branch has landed. Merge first, and
+    # treat a failed merge like a failed pipeline so the goal cannot cascade
+    # to "completed" on top of code that never reached the default branch.
+    merge_failed = False
+    if succeeded:
+        merged = _merge_task_branch(rt, task_id, submission.description, pipeline_run)
+        if merged is False:
+            succeeded = False
+            merge_failed = True
+
     if succeeded:
         status = "accepted"
         message = "Work accepted — pipeline passed."
@@ -456,58 +478,16 @@ def submit_work(task_id: uuid.UUID, submission: WorkSubmission) -> FeedbackMessa
                 rt.lease_manager.release(task_id, submission.agent_id)
             except Exception:
                 pass
-        # Auto-merge worktree changes for auto-accepted runs
-        task_obj_merge = _find_task(rt, task_id)
-        if (
-            task_obj_merge
-            and task_obj_merge.worktree_path
-            and task_obj_merge.branch_name
-            and rt.worktree_manager is not None
-        ):
-            import logging as _logging
-            _merge_logger = _logging.getLogger(__name__)
-            try:
-                # Commit any uncommitted changes
-                rt.worktree_manager.commit(
-                    task_obj_merge.worktree_path,
-                    f"Task {str(task_id)[:8]}: {submission.description}",
-                )
-            except Exception:
-                _merge_logger.debug("Commit failed (may already be committed)")
-            try:
-                project = _find_project_for_task(rt, task_obj_merge)
-                if project:
-                    repo_dir = (
-                        project.repo_local_path
-                        or str(
-                            rt.worktree_manager.repos_dir
-                            / str(project.project_id)
-                        )
-                    )
-                    # Merge FIRST (while worktree still exists)
-                    merged = rt.worktree_manager.merge(project, task_obj_merge)
-                    pipeline_run.metadata["merged"] = merged
-                    if merged:
-                        _merge_logger.info(
-                            "Auto-merged branch %s for task %s",
-                            task_obj_merge.branch_name,
-                            task_id,
-                        )
-                    rt.orchestrator._save_run(pipeline_run)
-                    # Clean up worktree AFTER merge
-                    rt.worktree_manager.cleanup(
-                        task_obj_merge.worktree_path, repo_dir
-                    )
-            except Exception:
-                _merge_logger.exception(
-                    "Auto-merge failed for task %s", task_id
-                )
     elif pipeline_run.status.value == "blocked":
         status = "needs_revision"
         message = "Work pending human approval."
     else:
         status = "rejected"
-        message = "Work rejected — pipeline failed."
+        message = (
+            "Pipeline passed but the merge into the default branch failed — task reset."
+            if merge_failed
+            else "Work rejected — pipeline failed."
+        )
         # Reset to PENDING so other agents (or retries) can pick it up,
         # unless the task has exhausted its retry budget.
         task_for_reset = _find_task(rt, task_id)
@@ -530,7 +510,12 @@ def submit_work(task_id: uuid.UUID, submission: WorkSubmission) -> FeedbackMessa
             except Exception:
                 pass
 
-    suggestions = agent_feedback.get("next_actions", [])
+    suggestions = list(agent_feedback.get("next_actions", []))
+    if merge_failed:
+        suggestions.append(
+            "Bring the task branch up to date with the default branch, resolve "
+            "conflicts, and resubmit."
+        )
 
     feedback = FeedbackMessage(
         task_id=task_id,
@@ -560,6 +545,59 @@ def get_feedback(task_id: uuid.UUID) -> FeedbackMessage:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _merge_task_branch(
+    rt: CLIRuntime, task_id: uuid.UUID, description: str, pipeline_run
+) -> bool | None:
+    """Commit and merge the task's worktree branch into the default branch.
+
+    Returns ``True`` when the branch landed, ``False`` when the merge failed,
+    and ``None`` when the task has no worktree to merge (diff-only mode or no
+    owning project). The worktree is removed only after a successful merge.
+    """
+    task = _find_task(rt, task_id)
+    if not (
+        task
+        and task.worktree_path
+        and task.branch_name
+        and rt.worktree_manager is not None
+    ):
+        return None
+
+    import logging
+
+    logger = logging.getLogger(__name__)
+    try:
+        rt.worktree_manager.commit(
+            task.worktree_path, f"Task {str(task_id)[:8]}: {description}"
+        )
+    except Exception:
+        logger.debug("Commit failed (may already be committed)")
+
+    project = _find_project_for_task(rt, task)
+    if not project:
+        return None
+
+    try:
+        merged = bool(rt.worktree_manager.merge(project, task))
+    except Exception:
+        logger.exception("Auto-merge failed for task %s", task_id)
+        merged = False
+
+    pipeline_run.metadata["merged"] = merged
+    rt.orchestrator._save_run(pipeline_run)
+
+    if merged:
+        logger.info("Auto-merged branch %s for task %s", task.branch_name, task_id)
+        repo_dir = project.repo_local_path or str(
+            rt.worktree_manager.repos_dir / str(project.project_id)
+        )
+        try:
+            rt.worktree_manager.cleanup(task.worktree_path, repo_dir)
+        except Exception:
+            logger.exception("Worktree cleanup failed for task %s", task_id)
+    return merged
 
 
 def _find_task(rt: CLIRuntime, task_id: uuid.UUID):

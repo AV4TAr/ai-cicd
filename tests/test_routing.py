@@ -15,14 +15,12 @@ from src.routing.models import (
     AgentCapability,
     AgentRegistration,
     AgentStatus,
-    RouteDecision,
     RoutingStrategy,
     TaskComplexity,
 )
 from src.routing.registry import AgentRegistry
 from src.routing.router import TaskRouter
 from src.trust.tracker import TrustTracker
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -415,10 +413,14 @@ class TestRouterBatch:
         registry = AgentRegistry()
         # Two agents with max 1 concurrent task each.
         registry.register(
-            _make_agent("a1", primary=AgentCapability.BACKEND, max_concurrent=1, languages=["python"])
+            _make_agent(
+                "a1", primary=AgentCapability.BACKEND, max_concurrent=1, languages=["python"]
+            )
         )
         registry.register(
-            _make_agent("a2", primary=AgentCapability.BACKEND, max_concurrent=1, languages=["python"])
+            _make_agent(
+                "a2", primary=AgentCapability.BACKEND, max_concurrent=1, languages=["python"]
+            )
         )
 
         router = TaskRouter(registry)
@@ -490,7 +492,7 @@ class TestRoutingBridge:
     def test_manual_route_leaves_task_pending(self) -> None:
         registry = AgentRegistry()
         router = TaskRouter(registry)
-        bridge = RoutingBridge(router)
+        RoutingBridge(router)
 
         task = _make_task(description="Something")
 

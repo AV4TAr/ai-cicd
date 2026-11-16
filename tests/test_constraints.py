@@ -14,14 +14,11 @@ from src.constraints.models import (
     CheckType,
     Constraint,
     ConstraintCategory,
-    ConstraintCheckResult,
     ConstraintSet,
     ConstraintSeverity,
-    ConstraintViolation,
     EnforcementConfig,
 )
 from src.constraints.signal import ConstraintSignalRunner
-
 
 # ------------------------------------------------------------------
 # Fixtures

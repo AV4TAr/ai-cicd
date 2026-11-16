@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .models import PipelineRun, PipelineStage, PipelineStatus, StageResult
+from .models import PipelineRun, PipelineStage, PipelineStatus
 
 
 class FeedbackFormatter:

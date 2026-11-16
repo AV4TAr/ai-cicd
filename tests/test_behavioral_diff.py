@@ -13,18 +13,14 @@ Covers:
 
 from __future__ import annotations
 
-import os
 import subprocess
-from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
 
-from src.validation.models import Finding, Severity, SignalResult, ValidationSignal
+from src.validation.models import Severity, ValidationSignal
 from src.validation.real_runners import RealBehavioralDiffRunner
 from src.validation.signals import BehavioralDiffRunner
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
