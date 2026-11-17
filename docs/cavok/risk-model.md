@@ -1,5 +1,7 @@
 # Risk Model
 
+How Cavok turns the signals on a pull request into a review prescription.
+
 ## Why not a weighted sum
 
 The legacy scorer (`src/trust/scorer.py`) averages five factors with fixed weights. An average lets a safe factor cancel a dangerous one: a tiny diff in payments code by someone who has never worked there scores about the same as a medium diff in a README. The weights were also guesses, never checked against outcomes.

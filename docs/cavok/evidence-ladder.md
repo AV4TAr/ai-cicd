@@ -45,7 +45,7 @@ The existing `src/llm/alignment.py` is the starting point for the alignment chec
 ## What it looks like
 
 ```
-Risk: HIGH · needs a reviewer with history in payments/
+HOLD SHORT · Risk: HIGH · needs a reviewer with history in payments/
 
 Why
   · Touches payments/refunds.py (critical area in this repo's policy)

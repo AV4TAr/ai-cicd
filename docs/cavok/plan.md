@@ -4,7 +4,7 @@ Version 2 · 2026-11-16
 
 ## Direction
 
-Build a **risk scorer for pull requests** first, prove it against real history, then rebuild Shipyard as a thin control plane on top of it.
+Build **Cavok**, a risk scorer for pull requests, first, prove it against real history, then rebuild Shipyard as a thin control plane on top of it.
 
 The scorer answers: how much review does this change need, and from whom? Shipyard stops being the CI and keeps what nothing else does: decomposing goals, assigning agents, deciding how much autonomy each change gets, and the operator UI.
 
@@ -17,7 +17,8 @@ The scorer answers: how much review does this change need, and from whom? Shipya
 | Order | Scorer first. The control plane waits for the Phase 1 gate |
 | Calibration data | `PlaybyCourt/platform`, strictly read-only. Two more repos still needed |
 | GitHub Action / App | Not yet. Shadow mode runs locally from the CLI |
-| Where the scorer lives | A separate package in this repo until it has its first external user |
+| Name | **Cavok** for the scorer; Shipyard for the control plane |
+| Where the scorer lives | A separate package in this repo (`packages/cavok/`) until it has its first external user |
 | Language | English for all code, docs and artifacts |
 | Licence | Open source. Exact licence still open |
 
@@ -52,12 +53,12 @@ flowchart LR
 
 **Gate (go / no-go):** the top 20% of PRs by score hold at least half of the bad outcomes, and the scorer beats the baseline on every repo tested. Thresholds are agreed before looking at results. See [calibration.md](calibration.md).
 
-### Phase 2 · Scorer core
+### Phase 2 · Cavok core
 
 - Pure library grown from `src/trust`, with no imports from the rest of Shipyard
 - Policy in YAML: areas, hard rules, decision matrix, evidence ladder
 - Explained output: reasons, missing evidence, suggested reviewers
-- CLI: `init` (load history), `score` (one PR), `calibrate` (dry run and report)
+- CLI: `cavok init` (load history), `cavok score` (one PR), `cavok calibrate` (dry run and report)
 
 **Gate:** reproduces the Phase 1 results from the CLI on a fresh repo with no code changes.
 
@@ -108,7 +109,7 @@ Short answer: keep Python, change the structure around it.
 
 | Choice | Why |
 |---|---|
-| **Separate package** (`packages/scorer/`, own `pyproject.toml`) | Enforces zero dependency on Shipyard; makes extraction trivial later |
+| **Separate package** (`packages/cavok/`, own `pyproject.toml`) | Enforces zero dependency on Shipyard; makes extraction trivial later |
 | **Minimal core dependencies** (pydantic, pyyaml) | A scorer that gates merges must be easy to audit and install |
 | **Calibration extras** (pandas, statsmodels or scikit-learn) | Optional install; statsmodels gives readable coefficients with confidence intervals |
 | **SQLite for the history dataset** | Standard library, one file, enough for tens of thousands of PRs. DuckDB if analytical queries get slow |
@@ -147,4 +148,4 @@ Short answer: keep Python, change the structure around it.
 1. Two more calibration repos, from different teams.
 2. The go / no-go thresholds for Phase 1.
 3. Licence.
-4. Name for the scorer.
+4. A GitHub organisation name: `cavok` is free on PyPI, npm and crates.io (checked 2026-11-16), but the GitHub user `cavok` is taken. Trademarks not checked; aviation companies use the name.

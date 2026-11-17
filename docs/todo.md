@@ -1,8 +1,8 @@
 # Shipyard TODO
 
-> **Direction changed on 2026-11-16.** The risk scorer is being built first as a standalone
+> **Direction changed on 2026-11-16.** The risk scorer (**Cavok**) is being built first as a standalone
 > component, and Shipyard will be rebuilt as a thin control plane on top of GitHub and CI.
-> The current plan lives in [scorer/plan.md](scorer/plan.md). The lists below describe the
+> The current plan lives in [cavok/plan.md](cavok/plan.md). The lists below describe the
 > pre-v2 codebase and are kept for reference.
 
 ## Known gaps in the current code

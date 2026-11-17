@@ -1,8 +1,18 @@
-# The Scorer
+# Cavok
 
-The scorer answers one question for every pull request: **how much review does this change need, and from whom?**
+Cavok is a risk scorer for pull requests. It answers one question for every PR: **how much review does this change need, and from whom?**
 
-It does not review code. It reads the change, the context around it and the evidence attached to it, and prescribes a level of review. It is being built as a standalone, open-source component. Shipyard's control plane will be its first consumer.
+The name is the aviation weather code CAVOK, "Ceiling And Visibility OK": no hazards, clear to fly. Status messages borrow the control tower's phrases:
+
+| Status | Meaning |
+|---|---|
+| **Cleared to merge** | Lowest tier; no extra review needed |
+| **Hold short** | Needs a domain reviewer or is missing evidence |
+| **Go around** | Send it back; the plan and the diff do not match |
+
+Shipyard is the control plane; Cavok is the scorer it relies on. In these docs "the scorer" means Cavok.
+
+Cavok does not review code. It reads the change, the context around it and the evidence attached to it, and prescribes a level of review. It is being built as a standalone, open-source component. Shipyard's control plane will be its first consumer.
 
 Status: design. Nothing here is built yet beyond the legacy `src/trust` module. See [plan.md](plan.md) for phases and gates.
 
@@ -25,6 +35,7 @@ Status: design. Nothing here is built yet beyond the legacy `src/trust` module. 
 | **As-of scoring** | Scoring a historical PR using only what was known on the day it was opened. |
 | **Baseline** | The simplest competing predictor (diff size alone). The scorer must beat it. |
 | **Bounce** | A review round that ends in "changes requested". |
+| **Cavok** | The scorer. Named after the aviation code for "Ceiling And Visibility OK". |
 | **Calibration** | Fitting the model to a repo's history and checking that predicted risk matches observed outcomes. |
 | **Decision matrix** | The table that maps likelihood band and impact tier to a review prescription. |
 | **Dry run** | Replaying history through the scorer to see what it would have decided. |
