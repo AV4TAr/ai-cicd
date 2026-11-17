@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
-
 from src.validation import (
     BehavioralDiffRunner,
-    Finding,
     IntentAlignmentRunner,
     ResourceBoundsRunner,
     SecurityScanRunner,
@@ -17,7 +14,6 @@ from src.validation import (
     ValidationSignal,
     ValidationVerdict,
 )
-
 
 INTENT_ID = "test-intent-001"
 

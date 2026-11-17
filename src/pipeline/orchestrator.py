@@ -313,7 +313,11 @@ class PipelineOrchestrator:
                 pipeline_run.metadata["sandbox_result"] = sandbox_output
 
                 status = PipelineStatus.PASSED if result["passed"] else PipelineStatus.FAILED
-                error = None if result["passed"] else f"Worktree tests failed (exit {result['returncode']})"
+                error = (
+                    None
+                    if result["passed"]
+                    else f"Worktree tests failed (exit {result['returncode']})"
+                )
 
                 return StageResult(
                     stage=PipelineStage.SANDBOX,
@@ -497,11 +501,27 @@ class PipelineOrchestrator:
             agent_profile = self.trust_tracker.get_profile(agent_id)
 
             # Reconstruct a minimal ValidationVerdict for the risk scorer
-            from src.validation.models import ValidationVerdict
+            from src.validation.models import (
+                SignalResult,
+                ValidationSignal,
+                ValidationVerdict,
+            )
 
             validation_data = pipeline_run.metadata.get("validation_verdict", {})
+            # Signals must be carried over: without them the scorer reads the
+            # validation confidence as zero and the factor is pinned at 1.0.
+            signals = [
+                SignalResult(
+                    signal=ValidationSignal(s["signal"]),
+                    passed=s["passed"],
+                    confidence=s["confidence"],
+                    duration_seconds=0.0,
+                )
+                for s in validation_data.get("signals", [])
+            ]
             validation_verdict = ValidationVerdict(
                 intent_id=str(intent.intent_id),
+                signals=signals,
                 overall_passed=validation_data.get("overall_passed", False),
                 risk_score=validation_data.get("risk_score", 0.5),
             )

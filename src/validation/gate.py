@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import concurrent.futures
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from .models import (
     Finding,
@@ -12,7 +12,6 @@ from .models import (
     ValidationVerdict,
 )
 from .signals import ValidationSignalRunner
-
 
 # Default weights per signal type (keyed by ValidationSignal value)
 _DEFAULT_WEIGHTS: dict[str, float] = {

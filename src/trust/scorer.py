@@ -48,8 +48,12 @@ _LOW_SENSITIVITY_PATTERNS: list[str] = [
 def _fnmatch_any(path: str, patterns: list[str]) -> bool:
     """Check whether *path* matches any of the given glob patterns."""
     for pat in patterns:
-        normalised = pat.replace("**", "*")
-        if fnmatch.fnmatch(path, normalised):
+        candidates = [pat.replace("**", "*")]
+        # "**/x" must also match "x" at the repository root, which the
+        # "*/x" translation above would miss.
+        if pat.startswith("**/"):
+            candidates.append(pat[3:].replace("**", "*"))
+        if any(fnmatch.fnmatch(path, c) for c in candidates):
             return True
     return False
 
@@ -200,7 +204,9 @@ class RiskScorer:
             name="validation_confidence",
             weight=self.factor_weights["validation_confidence"],
             score=round(score, 4),
-            description=f"Validation confidence: {confidence:.2f} (passed={verdict.overall_passed})",
+            description=(
+                f"Validation confidence: {confidence:.2f} (passed={verdict.overall_passed})"
+            ),
         )
 
     def _time_of_day_factor(

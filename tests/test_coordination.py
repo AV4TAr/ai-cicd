@@ -12,7 +12,6 @@ from src.coordination.merge import Change, SemanticMergeChecker
 from src.coordination.models import Claim, ConflictResolution
 from src.coordination.queue import DeployQueue
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

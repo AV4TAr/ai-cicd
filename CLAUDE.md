@@ -12,7 +12,7 @@ Shipyard is an AI-native CI/CD pipeline where humans are "air traffic controller
 # Install (editable, with dev + API deps)
 pip install -e ".[dev,api]"
 
-# Run all tests (806 tests)
+# Run all tests (821 tests)
 python3 -m pytest tests/
 
 # Run a single test file / single test
@@ -113,6 +113,7 @@ Humans are only pulled in for HIGH/CRITICAL risk (infra files, failing validatio
 - `scripts/e2e_test.py` — full pipeline against a generated git repo in `data/test-repo/`.
 - `todolist/` — a small standalone FastAPI sample app (agent-generated demo), unrelated to the pipeline itself.
 - `docs/` — `vision.md`, `architecture.md`, `human-workflow.md`, `agent-sdk-guide.md`, `todo.md`. Keep these updated when changing behavior.
+- `docs/scorer/` — the current direction: a standalone PR risk scorer, then Shipyard v2 as a control plane on GitHub + CI. Start with `plan.md`; concept docs cover the risk model, evidence ladder, familiarity and calibration.
 
 ### Key Design Patterns
 

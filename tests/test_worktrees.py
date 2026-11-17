@@ -1,15 +1,13 @@
 """Tests for the git worktree manager (Phase 3)."""
 
-import os
 import subprocess
 import uuid
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
 from src.worktrees.manager import WorktreeManager, _slugify
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -305,7 +303,9 @@ class TestRunTests:
             "def test_pass(): assert True\n"
         )
 
-        test_result = wt_manager.run_tests(wt_path, "python3 -m pytest -p no:asyncio test_trivial.py -x")
+        test_result = wt_manager.run_tests(
+            wt_path, "python3 -m pytest -p no:asyncio test_trivial.py -x"
+        )
         assert test_result["passed"] is True
         assert test_result["returncode"] == 0
 
@@ -320,7 +320,9 @@ class TestRunTests:
             "def test_fail(): assert False\n"
         )
 
-        test_result = wt_manager.run_tests(wt_path, "python3 -m pytest -p no:asyncio test_fail.py -x")
+        test_result = wt_manager.run_tests(
+            wt_path, "python3 -m pytest -p no:asyncio test_fail.py -x"
+        )
         assert test_result["passed"] is False
         assert test_result["returncode"] != 0
 

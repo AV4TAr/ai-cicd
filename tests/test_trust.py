@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 
 import pytest
 
@@ -11,14 +10,12 @@ from src.intent.schema import IntentDeclaration
 from src.trust.models import (
     AgentProfile,
     DeployRoute,
-    RiskAssessment,
     RiskFactor,
     RiskLevel,
 )
 from src.trust.scorer import RiskScorer
 from src.trust.tracker import TrustTracker
 from src.validation.models import SignalResult, ValidationSignal, ValidationVerdict
-
 
 # ======================================================================
 # Helpers
@@ -333,3 +330,32 @@ class TestTrustTracker:
         assert a.successful_deployments == 1
         assert b.rollbacks == 1
         assert a.trust_score > b.trust_score
+
+
+class TestSensitivePathMatching:
+    """Sensitive and low-risk paths must match at the repo root as well as nested."""
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "Dockerfile",
+            "docker-compose.yml",
+            "infra/main.tf",
+            "migrations/0001_init.sql",
+            "auth/tokens.py",
+            "src/auth/login.py",
+            "services/api/Dockerfile",
+        ],
+    )
+    def test_sensitive_paths_score_high(self, path: str) -> None:
+        factor = RiskScorer()._file_sensitivity_factor(_make_intent(target_files=[path]))
+        assert factor.score == 0.9
+
+    @pytest.mark.parametrize("path", ["README.md", "docs/guide.md", "tests/test_app.py"])
+    def test_low_risk_paths_score_low(self, path: str) -> None:
+        factor = RiskScorer()._file_sensitivity_factor(_make_intent(target_files=[path]))
+        assert factor.score == 0.1
+
+    def test_one_sensitive_file_drives_the_score(self) -> None:
+        intent = _make_intent(target_files=["README.md", "src/app.py", "Dockerfile"])
+        assert RiskScorer()._file_sensitivity_factor(intent).score == 0.9

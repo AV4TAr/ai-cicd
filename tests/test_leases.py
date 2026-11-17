@@ -1,16 +1,13 @@
 """Tests for the lease-based task claim system."""
 
-import time
 import uuid
 from datetime import datetime, timedelta, timezone
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
 from src.goals.models import AgentTask, TaskStatus
-from src.intent.schema import RiskLevel
 from src.leases.manager import AgentPhase, AgentStatus, LeaseInfo, LeaseManager
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -94,7 +91,7 @@ class TestLeaseClaim:
 
         active = lm.get_active_leases()
         assert len(active) == 2
-        task_ids = {l.task_id for l in active}
+        task_ids = {lease.task_id for lease in active}
         assert t1 in task_ids
         assert t2 in task_ids
 

@@ -9,7 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from src.cli.runtime import CLIRuntime
 
 from ..dependencies import get_runtime
-from ..schemas import GoalCreateRequest, MilestoneCreateRequest, ProjectCreateRequest, ProjectUpdateRequest
+from ..schemas import (
+    GoalCreateRequest,
+    MilestoneCreateRequest,
+    ProjectCreateRequest,
+    ProjectUpdateRequest,
+)
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 

@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
-
 from src.coordination.claims import ClaimManager
 from src.coordination.queue import DeployQueue
 from src.intent.registry import IntentRegistry
 from src.intent.schema import IntentDeclaration, ScopeConstraint
+from src.pipeline.feedback import FeedbackFormatter
+from src.pipeline.models import (
+    PipelineConfig,
+    PipelineStage,
+    PipelineStatus,
+)
+from src.pipeline.orchestrator import PipelineOrchestrator
 from src.sandbox.manager import SandboxManager
 from src.trust.scorer import RiskScorer
 from src.trust.tracker import TrustTracker
@@ -21,17 +26,6 @@ from src.validation.signals import (
     SecurityScanRunner,
     StaticAnalysisRunner,
 )
-
-from src.pipeline.feedback import FeedbackFormatter
-from src.pipeline.models import (
-    PipelineConfig,
-    PipelineRun,
-    PipelineStage,
-    PipelineStatus,
-    StageResult,
-)
-from src.pipeline.orchestrator import PipelineOrchestrator
-
 
 # ---------------------------------------------------------------------------
 # Helpers

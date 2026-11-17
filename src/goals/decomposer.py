@@ -11,12 +11,10 @@ can execute independently (respecting declared dependencies).
 from __future__ import annotations
 
 import re
-import uuid
 
 from src.intent.schema import RiskLevel
 
 from .models import AgentTask, Goal, TaskBreakdown
-
 
 # Keywords used to detect whether documentation tasks are needed.
 _DOC_KEYWORDS: set[str] = {

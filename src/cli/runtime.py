@@ -489,12 +489,18 @@ class CLIRuntime:
                 f"Run {run_id} is not pending approval "
                 f"(status: {run.status.value})"
             )
+        # Merge first: an approval only counts once the branch has landed.
+        # If the merge fails the run stays BLOCKED so the operator can retry.
+        if self._merge_worktree_on_approval(run) is False:
+            self.orchestrator._save_run(run)
+            raise ValueError(
+                f"Run {run_id} was approved but its branch could not be merged "
+                "into the default branch; it is still pending approval"
+            )
+
         run.mark_completed(PipelineStatus.PASSED)
         if comment:
             run.metadata["approval_comment"] = comment
-
-        # Merge worktree branch if present
-        self._merge_worktree_on_approval(run)
 
         # Record a successful deployment for the agent
         self.trust_tracker.record_outcome(
@@ -524,14 +530,19 @@ class CLIRuntime:
         self.orchestrator._save_run(run)
         return run
 
-    def _merge_worktree_on_approval(self, run: PipelineRun) -> None:
-        """Commit, merge, and clean up the worktree for an approved run."""
+    def _merge_worktree_on_approval(self, run: PipelineRun) -> bool | None:
+        """Commit, merge, and clean up the worktree for an approved run.
+
+        Returns ``True`` when the branch landed, ``False`` when the merge
+        failed (the worktree is kept), and ``None`` when there was nothing
+        to merge.
+        """
         if self.worktree_manager is None:
-            return
+            return None
         worktree_path = run.metadata.get("worktree_path")
         branch_name = run.metadata.get("branch_name")
         if not (worktree_path and branch_name):
-            return
+            return None
 
         import logging
         logger = logging.getLogger(__name__)
@@ -568,24 +579,26 @@ class CLIRuntime:
                     )
                 )
                 # Merge FIRST (while worktree still exists)
-                merged = self.worktree_manager.merge(project, task_obj)
-                run.metadata["merged"] = merged
-                if merged:
-                    logger.info(
-                        "Merged branch %s for run %s",
-                        branch_name,
-                        run.run_id,
-                    )
-                # Clean up worktree AFTER merge
-                self.worktree_manager.cleanup(worktree_path, repo_dir)
+                merged = bool(self.worktree_manager.merge(project, task_obj))
             except Exception:
                 logger.exception("Merge on approval failed for run %s", run.run_id)
+                merged = False
+            run.metadata["merged"] = merged
+            if merged:
+                logger.info("Merged branch %s for run %s", branch_name, run.run_id)
+                # Clean up the worktree only once the branch has landed
+                try:
+                    self.worktree_manager.cleanup(worktree_path, repo_dir)
+                except Exception:
+                    logger.exception("Worktree cleanup failed for run %s", run.run_id)
+            return merged
         else:
             # No project context — just clean up the worktree
             try:
                 self.worktree_manager.cleanup(worktree_path)
             except Exception:
                 pass
+            return None
 
     def _find_task(self, task_id: uuid.UUID):
         """Find a task by ID across all goals."""

@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import uuid
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from src.goals.models import AgentTask, Goal, GoalPriority, GoalStatus
 from src.intent.schema import IntentDeclaration
 from src.pipeline.models import PipelineRun
 from src.routing.models import AgentRegistration
 from src.trust.models import AgentProfile
+
+if TYPE_CHECKING:
+    from src.projects.models import Project
 
 
 @runtime_checkable

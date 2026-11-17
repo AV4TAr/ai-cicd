@@ -11,7 +11,6 @@ from .checker import ConstraintChecker
 from .loader import ConstraintLoader
 from .models import ConstraintCheckResult, ConstraintSet, ConstraintSeverity
 
-
 # Extend ValidationSignal to include the new constraint check signal.
 # Since ValidationSignal is an enum and cannot be extended at runtime,
 # we reuse STATIC_ANALYSIS as the signal type and distinguish via findings.

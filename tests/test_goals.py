@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -16,13 +16,11 @@ from src.goals.models import (
     GoalInput,
     GoalPriority,
     GoalStatus,
-    TaskBreakdown,
     TaskStatus,
 )
 from src.intent.schema import IntentDeclaration, RiskLevel
 from src.pipeline.models import PipelineRun, PipelineStatus
 from src.pipeline.orchestrator import PipelineOrchestrator
-
 
 # ======================================================================
 # Fixtures
@@ -429,7 +427,7 @@ class TestCancellation:
         self, manager: GoalManager, basic_input: GoalInput
     ) -> None:
         goal = manager.create(basic_input, created_by="alice")
-        breakdown = manager.activate(goal.goal_id)
+        manager.activate(goal.goal_id)
 
         manager.cancel(goal.goal_id)
 

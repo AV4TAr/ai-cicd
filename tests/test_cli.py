@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import os
+import argparse
 import uuid
 from datetime import datetime, timezone
 
@@ -18,7 +18,7 @@ from src.cli.formatters import (
     format_table,
 )
 from src.cli.runtime import CLIRuntime
-from src.goals.models import Goal, GoalPriority, GoalStatus, AgentTask, TaskStatus
+from src.goals.models import AgentTask, Goal, GoalPriority, GoalStatus, TaskStatus
 from src.intent.schema import RiskLevel
 from src.pipeline.models import (
     PipelineRun,
@@ -27,7 +27,6 @@ from src.pipeline.models import (
     StageResult,
 )
 from src.trust.models import AgentProfile
-
 
 # ---------------------------------------------------------------------------
 # Fixtures

@@ -76,6 +76,11 @@ _STATUS_COLORS: dict[str, str] = {
 }
 
 
+def _val(x: object) -> str:
+    """Return an enum's value, or str(x) for plain values."""
+    return x.value if hasattr(x, "value") else str(x)
+
+
 def _colorize_status(status: str) -> str:
     """Return *status* wrapped in the appropriate ANSI colour."""
     c = _get_colors()
@@ -139,8 +144,8 @@ def format_goal(goal: Any) -> str:
 
     lines.append(f"{c.BOLD}Goal: {goal.title}{c.RESET}")
     lines.append(f"  ID:          {goal.goal_id}")
-    lines.append(f"  Status:      {_colorize_status(goal.status.value if hasattr(goal.status, 'value') else str(goal.status))}")
-    lines.append(f"  Priority:    {_colorize_status(goal.priority.value if hasattr(goal.priority, 'value') else str(goal.priority))}")
+    lines.append(f"  Status:      {_colorize_status(_val(goal.status))}")
+    lines.append(f"  Priority:    {_colorize_status(_val(goal.priority))}")
     lines.append(f"  Created:     {_format_datetime(goal.created_at)}")
     if goal.created_by:
         lines.append(f"  Created by:  {goal.created_by}")
@@ -171,7 +176,7 @@ def format_goal_with_tasks(goal: Any, tasks: list[Any]) -> str:
         lines.append(f"\n  {c.BOLD}Tasks ({len(tasks)}):{c.RESET}")
         for task in tasks:
             status_str = task.status.value if hasattr(task.status, "value") else str(task.status)
-            risk_str = task.estimated_risk.value if hasattr(task.estimated_risk, "value") else str(task.estimated_risk)
+            risk_str = _val(task.estimated_risk)
             lines.append(
                 f"    {_colorize_status(status_str):>20s}  "
                 f"{task.title}  "
@@ -187,7 +192,7 @@ def format_run(run: Any) -> str:
     """Pretty-print a PipelineRun."""
     c = _get_colors()
     status_val = run.status.value if hasattr(run.status, "value") else str(run.status)
-    stage_val = run.current_stage.value if hasattr(run.current_stage, "value") else str(run.current_stage)
+    stage_val = _val(run.current_stage)
 
     lines: list[str] = []
     lines.append(f"{c.BOLD}Pipeline Run: {run.run_id}{c.RESET}")
@@ -203,11 +208,12 @@ def format_run(run: Any) -> str:
         lines.append(f"\n  {c.BOLD}Stage Results:{c.RESET}")
         for stage, result in run.stage_results.items():
             stage_name = stage.value if hasattr(stage, "value") else str(stage)
-            result_status = result.status.value if hasattr(result.status, "value") else str(result.status)
+            result_status = _val(result.status)
             dur = f"{result.duration_seconds:.2f}s"
             error_part = f"  {c.RED}{result.error}{c.RESET}" if result.error else ""
             lines.append(
-                f"    {stage_name:<16s} {_colorize_status(result_status):<20s} {c.DIM}{dur}{c.RESET}{error_part}"
+                f"    {stage_name:<16s} {_colorize_status(result_status):<20s} "
+                f"{c.DIM}{dur}{c.RESET}{error_part}"
             )
 
     return "\n".join(lines)
