@@ -1,5 +1,22 @@
 # Shipyard TODO
 
+> **Direction changed on 2026-11-16.** The risk scorer is being built first as a standalone
+> component, and Shipyard will be rebuilt as a thin control plane on top of GitHub and CI.
+> The current plan lives in [scorer/plan.md](scorer/plan.md). The lists below describe the
+> pre-v2 codebase and are kept for reference.
+
+## Known gaps in the current code
+
+- [ ] Trust only updates on human approval; auto-deploys, agent reviews and rejections are not recorded
+- [ ] Domain-specific trust is never populated (`record_outcome` is never given a domain)
+- [ ] `configs/default.yaml` risk thresholds and weights are not read by `RiskScorer` (hardcoded defaults)
+- [ ] `agent_review` route passes without any reviewer agent running
+- [ ] Intent alignment runner exists but is not wired into the validation gate (only 4 of 5 signals run)
+- [ ] Agent code and agent-supplied test commands run as a host subprocess; the API has no authentication
+- [ ] No merge lock and no re-test against the updated default branch
+- [ ] Leases, freeze, bans and feedback are in memory and lost on restart
+- [ ] `ClaimManager`, `DeployQueue` and the LLM merge analyzer are not used by the pipeline
+
 ## Recently Built / In Progress
 
 ### Human-in-the-Loop Dashboard / CLI
@@ -61,7 +78,7 @@ The primary interface between the human operator (air traffic controller) and th
 - [x] Lease-based task claims — `src/leases/manager.py`. Agents get leases on claim, heartbeat to renew, expired leases auto-reset tasks to PENDING. Background asyncio sweep loop.
 - [x] Agent status tracking — AgentPhase enum (idle, claiming, calling_llm, writing_files, running_tests, submitting, waiting). Heartbeats carry phase. `GET /api/agents/status` endpoint. WebSocket broadcasts. Phase badges in UI.
 - [x] Git worktree code workflow — `src/worktrees/manager.py`. Projects link to git repos. Tasks get isolated worktrees. Agents write real files. Pipeline validates real code (pytest, ruff, bandit). Approved changes merge to main.
-- [x] All 5 validation signals real — RealStaticAnalysisRunner (ruff), RealSecurityScanRunner (bandit), RealResourceBoundsRunner (file sizes), RealBehavioralDiffRunner (worktree test diff), IntentAlignmentRunner (LLM).
+- [x] 4 of 5 validation signals real and wired — RealStaticAnalysisRunner (ruff), RealSecurityScanRunner (bandit), RealResourceBoundsRunner (file sizes), BehavioralDiffRunner (worktree test diff). IntentAlignmentRunner (LLM) exists but is not wired into `from_defaults()`.
 - [x] Kill switch / controls — Pipeline freeze (blocks all claims/submissions), project pause/resume, agent ban/unban, lease revocation. Heartbeat returns `cancel: true` when frozen/banned/paused. Dashboard FREEZE button.
 - [x] SDK enhancements — Auto-heartbeat (Python daemon thread, TS setInterval). `Workspace` class for file ops in worktrees. `client.workspace` property. `client.set_phase()`. HeartbeatRequest/Response with cancel signal.
 - [x] Agent v4 — `agents/claude_agent.py`. Uses SDK client, worktrees, auto-heartbeat, phase tracking. Reads existing code from workspace for context. Writes files to worktree. Server generates diff.
